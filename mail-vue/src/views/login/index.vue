@@ -1,15 +1,19 @@
 <template>
   <div id="login-box" :style=" background ? 'background: var(--el-bg-color)' : ''" v-loading="oauthLoading" element-loading-text="登录中...">
-    <div id="background-wrap" v-if="!settingStore.settings.background">
-      <div class="x1 cloud"></div>
-      <div class="x2 cloud"></div>
-      <div class="x3 cloud"></div>
-      <div class="x4 cloud"></div>
-      <div class="x5 cloud"></div>
-    </div>
+    <template v-if="!settingStore.settings.background">
+      <art-plum v-if="loginArt === 'plum'"/>
+      <div id="background-wrap" v-else>
+        <div class="x1 cloud"></div>
+        <div class="x2 cloud"></div>
+        <div class="x3 cloud"></div>
+        <div class="x4 cloud"></div>
+        <div class="x5 cloud"></div>
+      </div>
+    </template>
     <div v-else :style="background"></div>
     <div class="form-wrapper">
-      <div class="container">
+      <div class="container" :class="{ glass: glassPanel }">
+        <Logo class="brand-logo"/>
         <span class="form-title">{{ settingStore.settings.title }}</span>
         <span class="form-desc" v-if="show === 'login'">{{ $t('loginTitle') }}</span>
         <span class="form-desc" v-else>{{ $t('regTitle') }}</span>
@@ -168,6 +172,8 @@ import {loginUserInfo} from "@/request/my.js";
 import {permsToRouter} from "@/perm/perm.js";
 import {useI18n} from "vue-i18n";
 import {oauthBindUser, oauthLinuxDoLogin, oauthGithubLogin, oauthGoogleLogin} from "@/request/ouath.js";
+import ArtPlum from "@/components/art-plum/index.vue";
+import Logo from "@/components/logo/index.vue";
 
 const {t} = useI18n();
 const accountStore = useAccountStore();
@@ -256,12 +262,27 @@ window.loadBefore = (e) => {
   console.log('loadBefore')
 }
 
-const loginOpacity = computed(() => {
+/**
+ * 表单面板底色。
+ *
+ * 走玻璃的主题包（极简）用包里调好的半透明值 —— 液态玻璃要面板透得够多才看得见，
+ * 而 loginOpacity 服务端默认 0.88、前端 store 默认 1.00，都太实，模糊会白给。
+ * 不走玻璃的（经典蓝）保持原行为，仍由管理员在系统设置里调。
+ */
+const panelBackground = computed(() => {
+  const {glass, panelBg} = uiStore.themeMode.login
+  if (glass) return panelBg
   const opacity = settingStore.settings.loginOpacity
   return uiStore.dark ? `rgba(0, 0, 0, ${opacity})` : `rgba(255, 255, 255, ${opacity})`
 })
 
+const glassPanel = computed(() => uiStore.themeMode.login.glass)
+
 const hideLoginDomain = computed(() => settingStore.settings.loginDomain === 1)
+
+// 背景形态由主题包给：极简是梅枝画布，经典蓝是飘云。
+// 管理员上传了自定义背景图时两者都不渲染
+const loginArt = computed(() => uiStore.themeMode.login.art)
 
 const background = computed(() => {
 
@@ -646,7 +667,7 @@ function submitRegister() {
 }
 
 .container {
-  background: v-bind(loginOpacity);
+  background: v-bind(panelBackground);
   padding-left: 40px;
   padding-right: 40px;
   display: flex;
@@ -656,6 +677,21 @@ function submitRegister() {
   height: 100%;
   border-left: 1px solid var(--login-border);
   box-shadow: var(--el-box-shadow-light);
+
+  /*
+   * 液态玻璃：模糊背后的梅枝 + 一条高光内边。
+   * 只在走玻璃的主题包上挂（.glass 由 :class 控制），经典蓝不受影响。
+   *
+   * 不加 saturate()：参照源那套是零饱和的，背后本来就只有中性灰枝影，
+   * 提饱和没有任何可提的东西。
+   */
+  &.glass {
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    /* 左沿那道高光是玻璃厚度的暗示，压在 border-left 内侧 */
+    box-shadow: var(--el-box-shadow-light), inset 1px 0 0 0 rgba(255, 255, 255, 0.08);
+  }
+
   @media (max-width: 1024px) {
     padding: 20px 18px;
     width: 384px;
@@ -669,6 +705,11 @@ function submitRegister() {
     width: 100%;
     margin-right: 18px;
     margin-left: 18px;
+
+    /* 窄屏是四边成框的卡片，高光跟着描满一圈而不是只压左沿 */
+    &.glass {
+      box-shadow: var(--el-box-shadow-light), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
   }
 
   .btn {
@@ -681,6 +722,17 @@ function submitRegister() {
     margin-top: 5px;
     margin-bottom: 18px;
     color: var(--form-desc-color);
+  }
+
+  /* logo 自身 100% 宽高，尺寸盒由这里给。
+     父级是 column flex 且 align-items 默认 stretch，不锁宽会被拉满 */
+  .brand-logo {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-bottom: 10px;
+    color: var(--el-text-color-primary);
   }
 
   .form-title {

@@ -2,7 +2,7 @@
   <el-scrollbar class="scroll">
     <div>
       <div class="title" >
-        <Icon icon="mdi:email-outline" width="24" height="24" />
+        <Logo class="brand-logo"/>
         <div>{{settingStore.settings.title}}</div>
       </div>
       <el-menu :collapse="false" text-color="var(--aside-text-color)"
@@ -74,6 +74,7 @@
 import router from "@/router/index.js";
 import { useRoute } from "vue-router";
 import {Icon} from "@iconify/vue";
+import Logo from "@/components/logo/index.vue";
 import {useSettingStore} from "@/store/setting.js";
 
 const settingStore = useSettingStore();
@@ -96,6 +97,14 @@ const route = useRoute();
   gap: 5px;
   color: var(--aside-title-color);
   background: var(--aside-title-background);
+
+  /* logo 自身是 100% 宽高，得由外面给出尺寸盒；不参与压缩，
+     否则站点名一长就把签名挤扁 */
+  .brand-logo {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+  }
   transition: all 0.3s ease;
   max-width: 240px;
   padding: 0 10px;

@@ -157,11 +157,9 @@ button, input, select, textarea {
     --email-scroll-content-color: rgba(82, 82, 82, 0.55);
     --email-hover-background: rgba(136, 136, 136, 0.07);
     --email-right-click-background: rgba(136, 136, 136, 0.15);
-    --login-border: 1px solid rgba(136, 136, 136, 0.27);
-    --login-sky: linear-gradient(to bottom, #e5e5e5, #f5f5f5, #ffffff);
-    --login-cloud: linear-gradient(to bottom, #ffffff 5%, #f5f5f5 100%);
-    --login-cloud-solid: #ffffff;
-    --login-cloud-shadow: 0 8px 5px rgba(0, 0, 0, 0.06);
+    --login-border: rgba(136, 136, 136, 0.27);
+    /* 极简的登录页是纯色底 + 梅枝画布，没有云，所以不兜 --login-cloud-* */
+    --login-sky: #ffffff;
     --writer-background: #171717;
     --writer-text-color: #ffffff;
     --form-desc-color: #737373;

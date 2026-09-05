@@ -38,7 +38,7 @@ export default {
             '--email-scroll-content-color': 'rgba(25, 41, 59, 0.4)',
             '--email-hover-background': '#F2F6FC',
             '--email-right-click-background': '#FDF6EC',
-            '--login-border': 'none',
+            '--login-border': 'transparent',
             '--form-desc-color': '#71717a',
             '--login-switch-color': '#006be6',
             '--scrollbar-track-color': '#A8ABB2',
@@ -63,6 +63,8 @@ export default {
             '--writer-background': 'linear-gradient(135deg, #1890ff, #3a80dd)',
             '--writer-text-color': '#ffffff',
         },
+        // 登录页背景形态。经典蓝保留改造前的飘云，不用生成艺术
+        login: { art: 'clouds', glass: false },
         // tinymce 在 iframe 里，拿不到外层变量，只能显式传
         editor: {
             skin: 'oxide',
@@ -105,7 +107,7 @@ export default {
             '--email-scroll-content-color': 'rgba(255, 255, 255, 0.3)',
             '--email-hover-background': '#1D1E1F',
             '--email-right-click-background': 'var(--email-hover-background)',
-            '--login-border': 'none',
+            '--login-border': 'transparent',
             '--form-desc-color': '#8D9095',
             '--login-switch-color': 'rgb(102, 177, 255)',
             '--scrollbar-track-color': '#8D9095',
@@ -129,6 +131,7 @@ export default {
             '--writer-background': 'linear-gradient(135deg, #1890ff, #3a80dd)',
             '--writer-text-color': '#ffffff',
         },
+        login: { art: 'clouds', glass: false },
         editor: {
             skin: 'oxide-dark',
             contentCss: 'dark',

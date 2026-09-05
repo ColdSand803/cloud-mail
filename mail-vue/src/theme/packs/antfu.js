@@ -11,6 +11,8 @@
 const HAIRLINE = 'rgba(136, 136, 136, 0.27)'
 const FILL_HOVER = 'rgba(136, 136, 136, 0.07)'
 const FILL_ACTIVE = 'rgba(136, 136, 136, 0.15)'
+// 梅枝的笔色，等价于参照源写的 #88888825
+const ART_STROKE = FILL_ACTIVE
 
 /**
  * 中性灰阶 —— 严格零饱和（R=G=B），全站没有任何色相。
@@ -86,7 +88,10 @@ const shared = {
     '--aside-right-border': `inset -1px 0 0 0 ${HAIRLINE}`,
     '--aside-title-background': 'transparent',
     '--el-text-color-regular': 'var(--el-text-color-primary)',
-    '--login-border': `1px solid ${HAIRLINE}`,
+    // 只放颜色：使用处是 `border-left: 1px solid var(--login-border)`，
+    // 之前这里给的是整条 shorthand，展开成 `1px solid 1px solid …` 属于非法值，
+    // 结果登录页那条分隔边框从来没画出来过
+    '--login-border': HAIRLINE,
     // 全站唯一的阴影，只给浮层
     '--el-box-shadow-light': '0 6px 30px rgba(0, 0, 0, 0.1)',
 }
@@ -128,15 +133,21 @@ export default {
             '--aside-active-text-color': GRAY[900],
             '--aside-item-active': FILL_ACTIVE,
             '--aside-title-color': GRAY[700],
-            // 登录页的天空与云：原本写死成蓝天白云，且切暗色不跟着变。
-            // 搬到主题包后极简用中性灰、经典蓝保留原样，顺带补上暗色适配
-            '--login-sky': `linear-gradient(to bottom, ${GRAY[100]}, ${GRAY[50]}, ${GRAY[0]})`,
-            '--login-cloud': `linear-gradient(to bottom, ${GRAY[0]} 5%, ${GRAY[50]} 100%)`,
-            '--login-cloud-solid': GRAY[0],
-            '--login-cloud-shadow': '0 8px 5px rgba(0, 0, 0, 0.06)',
+            // 登录页背景：参照源不做渐变，一律纯色底 + 画布上的生成艺术。
+            // 云朵那三个变量此处故意不声明 —— 极简不渲染云，见下面的 login 段
+            '--login-sky': GRAY[0],
             // 写信按钮：原本是蓝色渐变球，极简里改成主色实底
             '--writer-background': GRAY[900],
             '--writer-text-color': GRAY[0],
+        },
+        // 登录页背景形态。canvas 吃不到 CSS 变量，笔色也放这里。
+        // glass 为真时表单面板走液态玻璃，透明度由 panelBg 定，不再吃 loginOpacity
+        login: {
+            art: 'plum',
+            artColor: ART_STROKE,
+            glass: true,
+            // 白底上压 0.55：再透文字压在枝影上就到不了 AA
+            panelBg: 'rgba(255, 255, 255, 0.55)',
         },
         editor: {
             skin: 'oxide',
@@ -191,14 +202,19 @@ export default {
             '--aside-item-active': FILL_ACTIVE,
             '--aside-title-color': GRAY[100],
             '--el-box-shadow-light': '0 6px 30px rgba(0, 0, 0, 0.5)',
-            // 暗色天空：明度方向反过来，越往下越亮，云比天空稍亮一档
-            '--login-sky': `linear-gradient(to bottom, ${GRAY[1000]}, ${GRAY[950]}, ${GRAY[900]})`,
-            '--login-cloud': `linear-gradient(to bottom, ${GRAY[800]} 5%, ${GRAY[900]} 100%)`,
-            '--login-cloud-solid': GRAY[800],
-            '--login-cloud-shadow': '0 8px 5px rgba(0, 0, 0, 0.3)',
+            // 同浅色：纯色底 + 梅枝，只是底色换成暗色页底
+            '--login-sky': GRAY[1000],
             // 暗色主色是亮灰，按钮文字得反过来取深色
             '--writer-background': GRAY[200],
             '--writer-text-color': GRAY[1000],
+        },
+        // 中性灰的笔色明暗同值：白底上偏深、黑底上偏浅，同一个值天然成立
+        login: {
+            art: 'plum',
+            artColor: ART_STROKE,
+            glass: true,
+            // 暗色底比浅色更吃得住透明，压到 0.5
+            panelBg: 'rgba(5, 5, 5, 0.5)',
         },
         editor: {
             skin: 'oxide-dark',

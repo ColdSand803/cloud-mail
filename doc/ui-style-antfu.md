@@ -265,7 +265,8 @@ shortcuts: [
 
 - `65ch` 正文宽度限制 —— 邮件客户端是双栏/三栏布局，不是阅读页
 - 装饰性描边大字 —— 后台工具里会显得吵
-- ArtPlum / ArtDots 背景生成艺术
+- ArtDots 背景生成艺术 —— 要引入 pixi.js + simplex-noise 两个依赖，
+  为一张背景不值得（ArtPlum 是纯 Canvas 2D，零依赖，已搬，见下）
 - 去掉全部容器边界 —— 邮件列表和详情区需要明确的分栏边界，这里应保留边框，
   只是把边框值换成中性灰
 
@@ -308,6 +309,7 @@ theme/
 | `className` | 可选。需要附带 CSS 时用它做作用域 |
 | `<mode>.meta` | `theme-color` meta 值，分 desktop / mobile |
 | `<mode>.vars` | CSS 变量表，主体 |
+| `<mode>.login` | 登录页：`art` 取 `plum`（梅枝画布）或 `clouds`（飘云），`artColor` 是画布笔色；`glass` 决定表单面板是否走液态玻璃，`panelBg` 是玻璃的面板底色 |
 | `<mode>.editor` | tinymce 在 iframe 里拿不到外层变量，显式给 |
 | `<mode>.chart` | echarts 是 canvas，同样吃不到 CSS 变量。除了文字/轴线色，还含 `series`（分类系列色数组）和 `accent`（单系列图用色） |
 
@@ -340,6 +342,129 @@ danger/success/warning，也不碰 switch 的白色滑块（switch 开启态底�
 浅色次要文字取 `#737373` 而不是参照源的 `#888`：后者在白底上只有 3.54:1，
 前者 4.74:1，过 AA。
 
+### 登录页背景：梅枝生成艺术
+
+参照源的页面背景是「纯色底 + 一层画布生成艺术」，不用渐变：`--c-bg` 给纯白／
+`#050505`，画布用 `ArtPlum`（梅枝分形）或 `ArtDots`（噪声点阵），首页在两者间随机。
+
+cloud-mail 的登录页原本是蓝天白云（`--login-sky` 渐变 + 五个飘动的云朵 div）。
+接主题包时这套被降饱和成灰底灰云，灰云压在灰渐变上几乎看不出形状 —— 既不像云，
+也不是参照源那种干净的纯色底。所以极简包改成搬 `ArtPlum`：
+
+| | 极简 | 经典蓝 |
+|---|---|---|
+| 底 | 纯色（`#ffffff` / `#050505`） | 蓝天渐变（原值） |
+| 画布 | 梅枝，笔色 `rgba(136,136,136,.15)` | 无 |
+| 云朵 | 不渲染 | 五个飘动 div（原样） |
+
+选 `ArtPlum` 不选 `ArtDots`：前者纯 Canvas 2D，只用到已有的 `@vueuse/core`；
+后者要 pixi.js + simplex-noise。
+
+实现在 `src/components/art-plum/index.vue`，相对参照源有三处本地化：
+
+1. **笔色从主题包取**，不写死 —— canvas 吃不到 CSS 变量，和 `chart` / `editor`
+   同一个道理，所以放在 `<mode>.login.artColor`
+2. **尊重 `prefers-reduced-motion`** —— 该设置下不逐帧生长，一次抽干队列直接画终态
+3. **resize 防抖 + 宽度阈值**（120px）—— 移动端键盘弹出只改高度，不该触发重画
+
+中心用 `radial-gradient(circle, transparent, black)` 做遮罩挖空，枝影只留在边缘，
+不干扰居右的登录表单（表单 `z-index: 10`，画布 `z-index: 0` 且 `pointer-events: none`）。
+
+管理员在后台上传了自定义背景图时，两种形态都不渲染 —— 这个优先级是原有行为，没动。
+
+注意云朵那三个变量（`--login-cloud` / `-solid` / `-shadow`）**极简包故意不声明**。
+这是「项目自定义变量必须所有包都声明」的一个例外：极简不渲染 `.cloud` 元素，
+读它们的 CSS 规则根本不生效，`applyTheme` 的清场逻辑会把它们移除。`style.css`
+的兜底 `:root` 同理只留 `--login-sky`。
+
+### 登录页表单面板：液态玻璃
+
+极简包的表单面板改成半透明 + `backdrop-filter: blur(20px)`，把背后的梅枝糊成一层
+底纹。明暗两套的面板底色在包里给：
+
+| | 面板底色 | 说明 |
+|---|---|---|
+| 浅色 | `rgba(255,255,255,0.55)` | 再透文字压在枝影上就到不了 AA |
+| 暗色 | `rgba(5,5,5,0.5)` | 暗底比浅底吃得住透明 |
+
+**玻璃透明度不再走 `loginOpacity`。** 那个设置项服务端默认 0.88、前端 store 默认 1.00，
+两个值都太实，模糊等于白给。所以走玻璃的包（`login.glass` 为真）用包里调好的
+`login.panelBg`，`loginOpacity` 在极简主题下失效；经典蓝 `glass: false`，保持原行为，
+仍由管理员在系统设置里调。
+
+不加 `saturate()`：参照源那套是零饱和的，面板背后只有中性灰枝影，没有饱和度可提。
+玻璃的「厚度」靠一条 `inset 1px 0 0 rgba(255,255,255,0.08)` 的高光内边表达，窄屏
+面板变成四边成框的卡片时高光改成描满一圈。
+
+### 顺手修掉的 bug：登录页边框从来没画出来过
+
+`--login-border` 原本存的是整条 shorthand（`1px solid rgba(...)`），但使用处是
+
+```css
+border-left: 1px solid var(--login-border);
+```
+
+展开后成了 `1px solid 1px solid rgba(...)`，非法值，整条声明被丢弃 —— 所以登录页那条
+分隔边框在两个包里都没渲染过（经典蓝存的是 `none`，展开成 `1px solid none`，同样非法）。
+现在变量只存颜色，经典蓝的「不要边框」用 `transparent` 表达。玻璃很依赖这条边，
+不修的话面板边缘是糊的。
+
+### 动态 logo：逐笔写出来
+
+侧栏左上角和登录页表单顶部都挂了 co1dsand 手写签名，笔画沿运笔方向逐笔生长。
+实现在 `src/components/logo/index.vue`。
+
+**这里没有照搬参照源的现状，而是回到它原本的做法。** 参照源那个 fork
+（commit `d9f223e`）把 logo 换成自己的标记时，动效从「stroke-dasharray 沿中心线生长」
+改成了「旋转的渐变矩形横扫做遮罩」。后者是一道直线幕布擦过去 —— 笔画会不按书写顺序
+整片冒出来，没有笔尖推进的感觉。真正给出手写感的是 fork 之前那版（现在还留在
+git 历史里，以及未被引用的 `LogoStroke.vue`）：一条中心线，`stroke-dasharray`
+从 `0 350px` 长到 `350px 0`，笔尖沿笔画推进。
+
+麻烦在于 co1dsand 这个标记只有**填充轮廓**（由 PNG 描出来的 5 条 M/L/Z 折线，
+`fill-rule: nonzero`），没有中心线，没法直接 dash 生长。所以离线跑了一遍提取：
+
+```
+栅格化(nonzero, 10x)  →  Zhang-Suen 细化取中轴  →  剪毛刺
+  →  贪心遍历(卡住就沿骨架回描)  →  简化成三条运笔引导线
+```
+
+中间试错了两版，都不行，记下来免得再走一遍：
+
+| 做法 | 为什么不行 |
+|---|---|
+| 环上最远两点切成两条链、逐点取中点 | #0/#1 是打圈连笔，PCA 长宽比只有 1.5，点云近似团状，最远两点不是笔画两端。量出的线宽 19.8 而 2A/P 只有 1.6~2.5，自相矛盾 |
+| 逐列取墨迹纵向中点 | 打圈处引导线落在圈的空心里，最大列跨度 35.9，要 32~38 的笔宽才 100% 覆盖。那么粗的笔头是把墨迹「炸开」，不是「写出来」 |
+| 只取骨架直径路径 | 覆盖率仅 49%~65%，剩下的墨迹永远不显影 |
+
+最终方案引导线走在中轴上，于是笔宽只需覆盖局部线宽：**笔宽 5**（viewBox 100）
+即 100% 覆盖，实测一个像素都不漏。遮罩与字形求交，超出字形的部分不可见，
+所以引导线不必分毫不差。
+
+三笔按重心自上而下书写，各笔时长按长度分配（413.5 / 429.3 / 220.7），
+关键帧百分比是算出来的不是手敲的：
+
+| | 时间轴 |
+|---|---|
+| 第 1 笔 | 0% → 17.5% |
+| 第 2 笔 | 17.5% → 35.7% |
+| 第 3 笔 | 35.7% → 45% |
+| 保持 | 45% → 85% |
+| 收笔 | 85% → 95% |
+
+用 `pathLength="1"` 把 dash 归一化，于是 `stroke-dasharray: 1` +
+`stroke-dashoffset: 1→0` 与实际路径长度无关。默认态是 `dashoffset: 0`（已写完），
+这样 `prefers-reduced-motion` 或打印时关掉动画，签名依然完整。
+
+两处本地化同前：笔色走 `currentColor`（侧栏吃 `--aside-title-color`、登录页吃
+`--el-text-color-primary`，不用再写 `.dark` 分支）；遮罩 id 用 `useId()` 生成，
+同页多个实例不撞。
+
+侧栏那个替换掉了原来的 `mdi:email-outline`。logo 自身 100% 宽高，尺寸盒由父级给
+（侧栏 26px、登录页 44px）+ `flex-shrink: 0`，否则站点名一长就把签名挤扁。
+
+字形 `path` 从参照源 `public/logo.svg` 原样提取，逐字节比对过，不要手改。
+
 ### 加一个主题包
 
 1. 复制 `packs/default.js`（字段最全，适合当模板），改 `id` / `name` 和配色
@@ -367,7 +492,8 @@ header 的日月按钮只切 `dark`，设置页的选择器只切 `themeId`，�
 
 | 位置 | 原值 | 现在 |
 |---|---|---|
-| 登录页天空/云 | `linear-gradient(#2980b9, #6dd5fa, #fff)` 等 | `--login-sky` / `--login-cloud` / `--login-cloud-solid` / `--login-cloud-shadow` |
+| 登录页天空/云 | `linear-gradient(#2980b9, #6dd5fa, #fff)` 等 | `--login-sky` / `--login-cloud*`，形态另由 `login.art` 决定 |
+| 表单面板底色 | `rgba(255,255,255,loginOpacity)` | 走玻璃时取 `login.panelBg`，否则仍按 `loginOpacity` |
 | header 写信按钮 | `linear-gradient(135deg, #1890ff, #3a80dd)` | `--writer-background` / `--writer-text-color` |
 | 注册码页 header 内阴影 | `rgba(100,121,143,.12)` | `--header-actions-border`（其余五处早就在用） |
 | 分析页图表系列色 | `['#3CB2FF', '#13DEB9', …]` | `chart.series` / `chart.accent` |
@@ -416,6 +542,10 @@ success/warning/danger 也是彩色的，这是一致的：
 | `src/layout/header/index.vue` | 日月按钮改走 `uiStore.setDark`，View Transition 不变 |
 | `src/layout/aside/index.vue` | 写死的白字/蓝渐变提成 `--aside-*` 变量 |
 | `src/views/setting/index.vue` | 主题选择器 |
+| `src/components/art-plum/index.vue` | 梅枝画布，移植自参照源 `ArtPlum.vue`，笔色从包的 `login` 段取 |
+| `src/components/logo/index.vue` | 动态 logo，三条运笔引导线 + `stroke-dasharray` 逐笔生长，笔色走 `currentColor` |
+| `src/views/login/index.vue` | 背景形态按 `login.art` 二选一；面板底色按 `login.glass` 决定走玻璃还是 `loginOpacity` |
+| `src/layout/aside/index.vue` | 左上角 logo（替换掉原来的信封图标） |
 | `src/components/tiny-editor/index.vue` | skin / content_css 从包的 `editor` 段取，`themeId` 变化时重建 |
 | `src/views/analysis/index.vue` | 图表配色从包的 `chart` 段取，主题指纹变化时重绘 |
 
