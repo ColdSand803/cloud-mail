@@ -411,59 +411,79 @@ border-left: 1px solid var(--login-border);
 
 ### 动态 logo：逐笔写出来
 
-侧栏左上角和登录页表单顶部都挂了 co1dsand 手写签名，笔画沿运笔方向逐笔生长。
-实现在 `src/components/logo/index.vue`。
+侧栏左上角和登录页表单顶部都挂了 co1dsand 手写签名，笔画沿笔顺逐段写出来。
+实现在 `src/components/logo/index.vue`，**整份取自参照源**
+（`antfu-co1dsand` 的 `src/components/Logo.vue`，commit `70c890f`
+"trace logo reveal along the real pen centreline"），只打三处本地化补丁。
 
-**这里没有照搬参照源的现状，而是回到它原本的做法。** 参照源那个 fork
-（commit `d9f223e`）把 logo 换成自己的标记时，动效从「stroke-dasharray 沿中心线生长」
-改成了「旋转的渐变矩形横扫做遮罩」。后者是一道直线幕布擦过去 —— 笔画会不按书写顺序
-整片冒出来，没有笔尖推进的感觉。真正给出手写感的是 fork 之前那版（现在还留在
-git 历史里，以及未被引用的 `LogoStroke.vue`）：一条中心线，`stroke-dasharray`
-从 `0 350px` 长到 `350px 0`，笔尖沿笔画推进。
+做法：遮罩就是笔顺本身 —— 每段落笔画一条走在笔画中线上的粗线（笔宽 3.6），
+用 `stroke-dasharray` 走一遍来显影。关键细节是**一段落笔一个 `<path>` 元素**，
+而不是一条 path 带多个子路径：SVG 在每个子路径处会重置 dash 图案，
+写成子路径的话五段会同时起笔。
 
-麻烦在于 co1dsand 这个标记只有**填充轮廓**（由 PNG 描出来的 5 条 M/L/Z 折线，
-`fill-rule: nonzero`），没有中心线，没法直接 dash 生长。所以离线跑了一遍提取：
+中线到不了约 1.5% 的墨迹（剪掉的毛刺、钝头笔画的外沿），所以最后一笔落下后
+淡入一块 `settle` 白底补齐，静止态的签名才完整不缺角。收尾是整块墨迹淡出、
+趁不可见时遮罩回卷，下一轮从白纸重新写，而不是倒着擦回去。
 
-```
-栅格化(nonzero, 10x)  →  Zhang-Suen 细化取中轴  →  剪毛刺
-  →  贪心遍历(卡住就沿骨架回描)  →  简化成三条运笔引导线
-```
+墨迹路径、中线数据和关键帧由参照源的 `scripts/logo-skeleton.py` 生成，
+本项目原样搬运。`stroke-dasharray` 的值就是各段中线的弧长。**不要手改。**
 
-中间试错了两版，都不行，记下来免得再走一遍：
+三处本地化：
 
-| 做法 | 为什么不行 |
-|---|---|
-| 环上最远两点切成两条链、逐点取中点 | #0/#1 是打圈连笔，PCA 长宽比只有 1.5，点云近似团状，最远两点不是笔画两端。量出的线宽 19.8 而 2A/P 只有 1.6~2.5，自相矛盾 |
-| 逐列取墨迹纵向中点 | 打圈处引导线落在圈的空心里，最大列跨度 35.9，要 32~38 的笔宽才 100% 覆盖。那么粗的笔头是把墨迹「炸开」，不是「写出来」 |
-| 只取骨架直径路径 | 覆盖率仅 49%~65%，剩下的墨迹永远不显影 |
+1. **笔色改成 `currentColor`**，跟着父元素文字色走 —— 侧栏吃
+   `--aside-title-color`、登录页吃 `--el-text-color-primary`，
+   于是不需要参照源那套 `.dark .ink` 分支
+2. **遮罩 id 用 `useId()` 生成**：侧栏和登录页各挂一个实例，硬编码 id 会撞
+3. **尺寸交给父级**：参照源用 UnoCSS 的 `w-12 h-12`，这里组件自身只声明
+   `display: block`，宽高由 `.brand-logo` 给（侧栏 26px、登录页 44px）
+   并配 `flex-shrink: 0`，否则站点名一长就把签名挤扁。
+   组件里**不要**写 `width/height: 100%` —— 那和父级的 `.brand-logo`
+   同优先级，样式表顺序一变就可能互相覆盖
 
-最终方案引导线走在中轴上，于是笔宽只需覆盖局部线宽：**笔宽 5**（viewBox 100）
-即 100% 覆盖，实测一个像素都不漏。遮罩与字形求交，超出字形的部分不可见，
-所以引导线不必分毫不差。
+侧栏那个替换掉了原来的 `mdi:email-outline` 信封图标。
 
-三笔按重心自上而下书写，各笔时长按长度分配（413.5 / 429.3 / 220.7），
-关键帧百分比是算出来的不是手敲的：
+#### 移植时踩的两个坑
 
-| | 时间轴 |
-|---|---|
-| 第 1 笔 | 0% → 17.5% |
-| 第 2 笔 | 17.5% → 35.7% |
-| 第 3 笔 | 35.7% → 45% |
-| 保持 | 45% → 85% |
-| 收笔 | 85% → 95% |
+**参照源整个文件是 CRLF。** 用带 `
+` 的模式串做替换会静默失配 ——
+第一次移植时笔色、`.dark` 分支、`.logo` 规则三处补丁全没打上，
+而单行的替换（遮罩 id）却成功了，于是看起来像是移植过了。
+先 `replace(/
+/g, "
+")` 归一化再替换（仓库存的是 LF）。
 
-用 `pathLength="1"` 把 dash 归一化，于是 `stroke-dasharray: 1` +
-`stroke-dashoffset: 1→0` 与实际路径长度无关。默认态是 `dashoffset: 0`（已写完），
-这样 `prefers-reduced-motion` 或打印时关掉动画，签名依然完整。
+**验证时必须把动画当前值内联进克隆体。** 想量「此刻显影了多少」时，
+如果把 svg 克隆成独立的 data-URL 再光栅化，**页面样式表不会跟过去** ——
+scoped CSS 里的 `stroke-dashoffset` / `animation` 全部失效，
+量到的是没有任何动画状态的默认态，不是屏幕上的任何一帧。
+必须逐个元素把 `getComputedStyle` 读到的 dashoffset、settle 与 ink 的
+opacity 写成属性，再序列化。
 
-两处本地化同前：笔色走 `currentColor`（侧栏吃 `--aside-title-color`、登录页吃
-`--el-text-color-primary`，不用再写 `.dark` 分支）；遮罩 id 用 `useId()` 生成，
-同页多个实例不撞。
+#### 实测
 
-侧栏那个替换掉了原来的 `mdi:email-outline`。logo 自身 100% 宽高，尺寸盒由父级给
-（侧栏 26px、登录页 44px）+ `flex-shrink: 0`，否则站点名一长就把签名挤扁。
+把播放速率设为 0、逐点设定 `currentTime` 采样（不靠 sleep 猜时间），
+五段依次起笔，每段的 dashoffset 归零区间与源关键帧逐一对齐：
 
-字形 `path` 从参照源 `public/logo.svg` 原样提取，逐字节比对过，不要手改。
+| nib | 归零区间(周期比) | 源关键帧 |
+|---|---|---|
+| nib-0 | 0.030 → 0.201 | 3% → 20.1% |
+| nib-1 | 0.213 → 0.319 | 21.3% → 31.87% |
+| nib-2 | 0.331 → 0.508 | 33.07% → 50.84% |
+| nib-3 | 0.520 → 0.599 | 52.04% → 59.92% |
+| nib-4 | 0.611 → 0.720 | 61.12% → 72% |
+
+同一时刻只有一段在动，窗口之间墨迹量不变 —— 那些空档就是提笔。
+重心一路 (58.7,56.3) → (99,59.5) → (87.7,95.3) → (101.2,116.5)，
+先沿上排向右、再落到中排、最后到底部长尾，与笔顺一致。
+
+settle 在 t=0.760 淡入，墨迹 4541 → 4599px，补了 58px（1.26%，
+对应他们注释里的「~1.5%」）。t=0.975 墨迹归零且 dashoffset 已复位，
+确认遮罩是趁不可见时回卷的。
+
+静止态（动画关掉）逐像素比对「带遮罩」与「去掉遮罩」两次光栅化，
+浅色 / 暗色 / 侧栏三处均 `onlyPlain: 0`（没有永远不显影的墨迹）、
+`onlyMasked: 0`（遮罩不溢出字形），`currentColor` 分别解析成
+`#404040` 与 `#e5e5e5`。
 
 ### 加一个主题包
 
@@ -543,7 +563,7 @@ success/warning/danger 也是彩色的，这是一致的：
 | `src/layout/aside/index.vue` | 写死的白字/蓝渐变提成 `--aside-*` 变量 |
 | `src/views/setting/index.vue` | 主题选择器 |
 | `src/components/art-plum/index.vue` | 梅枝画布，移植自参照源 `ArtPlum.vue`，笔色从包的 `login` 段取 |
-| `src/components/logo/index.vue` | 动态 logo，三条运笔引导线 + `stroke-dasharray` 逐笔生长，笔色走 `currentColor` |
+| `src/components/logo/index.vue` | 动态 logo，整份取自参照源 `Logo.vue`（五段笔顺遮罩 + settle 补齐 + 13s 周期），本地化三处 |
 | `src/views/login/index.vue` | 背景形态按 `login.art` 二选一；面板底色按 `login.glass` 决定走玻璃还是 `loginOpacity` |
 | `src/layout/aside/index.vue` | 左上角 logo（替换掉原来的信封图标） |
 | `src/components/tiny-editor/index.vue` | skin / content_css 从包的 `editor` 段取，`themeId` 变化时重建 |
