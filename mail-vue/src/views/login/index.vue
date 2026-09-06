@@ -13,7 +13,7 @@
     <div v-else :style="background"></div>
     <div class="form-wrapper">
       <div class="container" :class="{ glass: glassPanel }">
-        <Logo class="brand-logo"/>
+        <Logo class="brand-logo" :size="44"/>
         <span class="form-title">{{ settingStore.settings.title }}</span>
         <span class="form-desc" v-if="show === 'login'">{{ $t('loginTitle') }}</span>
         <span class="form-desc" v-else>{{ $t('regTitle') }}</span>
@@ -724,12 +724,9 @@ function submitRegister() {
     color: var(--form-desc-color);
   }
 
-  /* logo 自身 100% 宽高，尺寸盒由这里给。
-     父级是 column flex 且 align-items 默认 stretch，不锁宽会被拉满 */
+  /* 尺寸由 Logo 的 size prop 给，这里只管它在表单里的位置。
+     父级是 column flex 且 align-items 默认 stretch，不 align-self 会被拉满 */
   .brand-logo {
-    width: 44px;
-    height: 44px;
-    flex-shrink: 0;
     align-self: flex-start;
     margin-bottom: 10px;
     color: var(--el-text-color-primary);

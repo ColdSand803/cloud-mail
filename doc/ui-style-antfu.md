@@ -434,13 +434,50 @@ border-left: 1px solid var(--login-border);
    `--aside-title-color`、登录页吃 `--el-text-color-primary`，
    于是不需要参照源那套 `.dark .ink` 分支
 2. **遮罩 id 用 `useId()` 生成**：侧栏和登录页各挂一个实例，硬编码 id 会撞
-3. **尺寸交给父级**：参照源用 UnoCSS 的 `w-12 h-12`，这里组件自身只声明
-   `display: block`，宽高由 `.brand-logo` 给（侧栏 26px、登录页 44px）
-   并配 `flex-shrink: 0`，否则站点名一长就把签名挤扁。
-   组件里**不要**写 `width/height: 100%` —— 那和父级的 `.brand-logo`
-   同优先级，样式表顺序一变就可能互相覆盖
+3. **尺寸走 `size` prop**：参照源用 UnoCSS 的 `w-12 h-12`。用法是
+   `<Logo :size="26"/>`，宽高与 `flex-shrink: 0` 都由组件内部给
+   —— `flex-shrink` 是必需的，否则站点名一长就把签名挤扁（实测 6 倍长标题下
+   仍稳定在 26px）。组件里**不要**写 `width/height: 100%`：那需要每个使用处
+   再补一份尺寸 CSS，而两者同优先级，样式表顺序一变就可能互相覆盖
+
+使用处只保留自己的布局需求，不再重复尺寸：
+
+| 位置 | 用法 | 额外 CSS |
+|---|---|---|
+| `layout/aside/index.vue` | `<Logo :size="26"/>` | 无 |
+| `views/login/index.vue` | `<Logo class="brand-logo" :size="44"/>` | `.brand-logo` 只管 `align-self` / `margin-bottom` / `color` |
 
 侧栏那个替换掉了原来的 `mdi:email-outline` 信封图标。
+
+#### 首屏 loading 的那份是生成的
+
+`index.html` 里的首屏 loading 原本是一张静态 `mail-pwa.png`（通用邮件图标，
+和签名是两个标记）。现在换成同一个签名，但**不能复用组件** —— 那块跑在
+JS bundle 之前，用不了 Vue。
+
+也不能用 `<img src="x.svg">`：外链 SVG 是独立文档，拿不到父页面的 `currentColor`
+和 CSS 变量，而本项目的暗色是 `html.dark` 类驱动的、不是 `prefers-color-scheme`，
+所以外链的笔色只能写死、跟不了主题。只有内联可行。
+
+于是加了 `scripts/gen-loading-logo.cjs`：从组件里抽 8 条 path、5 段 dasharray
+和全部关键帧，注入 `index.html` 的标记区。**数据源仍只有组件一处。**
+
+```bash
+pnpm gen:logo     # 改了组件后重跑
+pnpm check:logo   # 只校验，index.html 与组件脱节时退出码 1
+```
+
+类名统一加 `lg-` 前缀，避免和 bundle 里的同名规则互相干扰。
+
+两个坑：
+
+- **行尾**：`index.html` 是 CRLF，脚本自身是 LF，直接注入会让 `--check` 反复误报
+  （任何工具重写一次 `index.html` 就又变回 CRLF）。脚本会按目标文件的主流行尾输出
+- **暗色 fallback**：预涂色脚本在**没有 `theme-vars` 缓存**时只加 `.dark` 类、
+  不写变量。此时若只有 `color: var(--el-text-color-primary, #404040)` 一条，
+  暗色下会拿 `#404040` 压在 `#050505` 上（约 1.6:1，等于看不见）。所以给
+  `html.dark .loading-logo` 单独一档 `#e5e5e5`。实测四种组合
+  （有/无缓存 × 明/暗）都对
 
 #### 移植时踩的两个坑
 
@@ -557,13 +594,14 @@ success/warning/danger 也是彩色的，这是一致的：
 | `src/theme/packs/antfu.css` | 极简包的附加样式，`html.theme-antfu` 作用域 |
 | `src/store/ui.js` | `themeId` 状态、`setTheme` / `setDark`、`themeMode` getter、`afterHydrate` 自愈 |
 | `src/main.js` | `initTheme()`，必须在 `app.mount` 前、`init()` 网络请求前 |
-| `index.html` | 预涂色脚本读 `theme-vars`；遮罩底色改为 `var(--el-bg-color, …)` |
+| `index.html` | 预涂色脚本读 `theme-vars`；遮罩底色改为 `var(--el-bg-color, …)`；首屏 loading 的签名由生成脚本注入标记区，勿手改 |
 | `src/style.css` | 颜色变量已迁出，只留兜底 `:root`（须与默认包浅色段一致）与结构性样式 |
 | `src/layout/header/index.vue` | 日月按钮改走 `uiStore.setDark`，View Transition 不变 |
 | `src/layout/aside/index.vue` | 写死的白字/蓝渐变提成 `--aside-*` 变量 |
 | `src/views/setting/index.vue` | 主题选择器 |
 | `src/components/art-plum/index.vue` | 梅枝画布，移植自参照源 `ArtPlum.vue`，笔色从包的 `login` 段取 |
-| `src/components/logo/index.vue` | 动态 logo，整份取自参照源 `Logo.vue`（五段笔顺遮罩 + settle 补齐 + 13s 周期），本地化三处 |
+| `src/components/logo/index.vue` | 动态 logo，整份取自参照源 `Logo.vue`（五段笔顺遮罩 + settle 补齐 + 13s 周期），本地化三处，尺寸走 `size` prop |
+| `scripts/gen-loading-logo.cjs` | 从 logo 组件生成首屏 loading 的内联 SVG（`pnpm gen:logo` / `check:logo`） |
 | `src/views/login/index.vue` | 背景形态按 `login.art` 二选一；面板底色按 `login.glass` 决定走玻璃还是 `loginOpacity` |
 | `src/layout/aside/index.vue` | 左上角 logo（替换掉原来的信封图标） |
 | `src/components/tiny-editor/index.vue` | skin / content_css 从包的 `editor` 段取，`themeId` 变化时重建 |

@@ -17,9 +17,24 @@
  *  1. 笔色改成 currentColor，跟着父元素文字色走 —— 侧栏吃 --aside-title-color、
  *     登录页吃 --el-text-color-primary，于是不需要参照源那套 .dark 分支
  *  2. 遮罩 id 用 useId() 生成：侧栏和登录页各挂一个实例，硬编码 id 会撞
- *  3. 尺寸交给父级：参照源是 UnoCSS 的 w-12 h-12，这里由 .brand-logo 给
+ *  3. 尺寸走 size prop：参照源是 UnoCSS 的 w-12 h-12。以前留给父级用
+ *     .brand-logo 给，但每个使用处都得抄一遍同样的 width/height/flex-shrink，
+ *     所以收进组件
+ *
+ * 首屏 loading 的那份签名不能复用本组件（它在 index.html 里、跑在 bundle 之前），
+ * 是用 scripts/gen-loading-logo.cjs 从这个文件抽数据生成的。改了这里要重跑它。
  */
-import {useId} from "vue";
+import {computed, useId} from "vue";
+
+const props = defineProps({
+    // viewBox 是 100x100 的正方形，一个数就够
+    size: {
+        type: [Number, String],
+        default: 24,
+    },
+})
+
+const px = computed(() => typeof props.size === 'number' ? `${props.size}px` : props.size)
 
 // 同页两个实例不能共用 id
 const uid = useId()
@@ -61,6 +76,10 @@ const maskId = `logo-reveal-${uid}`
 <style scoped>
 .logo {
   display: block;
+  width: v-bind(px);
+  height: v-bind(px);
+  /* 放在 flex 容器里时不参与压缩：站点名一长会把签名挤扁 */
+  flex-shrink: 0;
 }
 
 .ink {
