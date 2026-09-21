@@ -27,7 +27,7 @@ html, body {
 }
 
 body {
-    font-family: -apple-system, Inter, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+    font-family: Inter, "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
     line-height: 1.5;
     color: var(--el-text-color-primary);
     font-size: 14px;
@@ -136,6 +136,7 @@ button, input, select, textarea {
     --el-border-color-lighter: rgba(136, 136, 136, 0.27);
     --el-box-shadow-light: 0 6px 30px rgba(0, 0, 0, 0.1);
     --extra-light-fill: #ffffff;
+    --settings-page-background: var(--extra-light-fill);
     --light-ill: rgba(136, 136, 136, 0.07);
     --light-border: rgba(136, 136, 136, 0.27);
     --header-actions-border: inset 0 -1px 0 0 rgba(136, 136, 136, 0.27);
