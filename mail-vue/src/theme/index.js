@@ -13,7 +13,9 @@
 
 import defaultPack from './packs/default.js'
 import antfuPack from './packs/antfu.js'
+import linearPack from './packs/linear.js'
 import './packs/antfu.css'
+import './packs/linear.css'
 
 /**
  * 数组第一个即全局默认主题，也是选择器里的第一项。
@@ -22,7 +24,7 @@ import './packs/antfu.css'
  * 注意：改默认后，style.css 的兜底 :root 和 index.html 的兜底底色
  * 也要跟着换成新默认包的浅色/暗色值，否则首屏会闪一下旧配色。
  */
-export const packs = [antfuPack, defaultPack]
+export const packs = [antfuPack, linearPack, defaultPack]
 
 const fallbackPack = packs[0]
 

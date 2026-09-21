@@ -58,12 +58,17 @@
 
                 <div class="email-sender" :style=" (showStatus ? 'gap: 10px;' : '') + ((item.unread === EmailUnreadEnum.UNREAD && showUnread)  ? 'font-weight: bold' : '')">
                   <div class="email-status" v-if="showStatus">
-                    <el-tooltip effect="dark" :content="item.statusIcon.content">
-                      <Icon :icon="item.statusIcon.icon" :style="`color: ${item.statusIcon.color}`" width="20" height="20"/>
+                    <el-tooltip effect="dark" :content="item.statusIcon?.content" placement="top">
+                      <div class="resend-status-badge">
+                        <span class="resend-status-dot" :class="item.statusIcon?.type || 'success'" :style="{ '--dot-color': item.statusIcon?.color }">
+                          <span class="resend-status-ping"></span>
+                          <span class="resend-status-core"></span>
+                        </span>
+                      </div>
                     </el-tooltip>
                     <div class="del-status" v-if="item.isDel">
-                      <el-tooltip effect="dark" :content="item.isDelContent">
-                        <Icon class="icon" icon="mdi:email-remove" width="20" height="20"/>
+                      <el-tooltip effect="dark" :content="item.isDelContent" placement="top">
+                        <Icon class="icon" icon="mdi:email-remove" width="16" height="16"/>
                       </el-tooltip>
                     </div>
                   </div>
@@ -863,14 +868,14 @@ function handleList(list) {
     email.formatCreateTime = fromNow(email.createTime);
     email.test = t('received')
     const statusIconMap = {
-      0: { icon: 'ic:round-mark-email-read', color: '#51C76B', content: t('received') },
-      1: { icon: 'bi:send-arrow-up-fill',  color: '#51C76B', content: t('sent') },
-      2: { icon: 'bi:send-check-fill',     color: '#51C76B', content: t('delivered') },
-      3: { icon: 'bi:send-x-fill',         color: '#F56C6C', content: t('bounced') },
-      8: { icon: 'bi:send-x-fill',         color: '#F56C6C', content: t('bounced') },
-      4: { icon: 'bi:send-exclamation-fill', color: '#FBBD08', content: t('complained') },
-      5: { icon: 'bi:send-arrow-up-fill',  color: '#FBBD08', content: t('delayed') },
-      7: { icon: 'ic:round-mark-email-read', color: '#FBBD08', content: t('noRecipient') },
+      0: { type: 'success', color: '#10B981', content: t('received') },
+      1: { type: 'success', color: '#10B981', content: t('sent') },
+      2: { type: 'success', color: '#10B981', content: t('delivered') },
+      3: { type: 'error',   color: '#F43F5E', content: t('bounced') },
+      8: { type: 'error',   color: '#F43F5E', content: t('bounced') },
+      4: { type: 'warning', color: '#F59E0B', content: t('complained') },
+      5: { type: 'warning', color: '#F59E0B', content: t('delayed') },
+      7: { type: 'warning', color: '#F59E0B', content: t('noRecipient') },
     };
 
     if (email.isDel) {
@@ -1071,14 +1076,68 @@ function loadData() {
       color: var(--el-text-color-primary);
       display: grid;
       grid-template-columns: auto 1fr auto;
+      align-items: center;
 
       .email-status {
-        display: flex;
-        flex-direction: column;
-        align-content: center;
-        @media (max-width: 1366px) {
-          flex-direction: row;
-          gap: 5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+
+        .resend-status-badge {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          cursor: pointer;
+        }
+
+        .resend-status-dot {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+          &:hover {
+            transform: scale(1.35);
+          }
+
+          .resend-status-core {
+            position: relative;
+            z-index: 2;
+            width: 6.5px;
+            height: 6.5px;
+            border-radius: 50%;
+            background-color: var(--dot-color, #10B981);
+            box-shadow: 0 0 7px var(--dot-color, #10B981);
+          }
+
+          .resend-status-ping {
+            position: absolute;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background-color: var(--dot-color, #10B981);
+            opacity: 0.6;
+            animation: resend-status-pulse 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+          }
+
+          &.success {
+            --dot-color: #10B981;
+          }
+          &.error {
+            --dot-color: #F43F5E;
+          }
+          &.warning {
+            --dot-color: #F59E0B;
+          }
         }
       }
 
@@ -1354,6 +1413,29 @@ ul {
   list-style: none;
   padding: 0;
   margin: 0;
+}
+
+@keyframes resend-status-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  55% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resend-status-dot .resend-status-ping {
+    animation: none !important;
+    transform: scale(1.4) !important;
+    opacity: 0.25 !important;
+  }
 }
 
 </style>

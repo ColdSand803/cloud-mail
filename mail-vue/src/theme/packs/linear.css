@@ -1,0 +1,122 @@
+/**
+ * Linear 主题包的专属样式规则。
+ *
+ * 作用域：html.theme-linear
+ */
+
+/* 1. 圆角与字体规范：Linear 严格采用 6px / 4px 精密倒角 */
+html.theme-linear {
+    --el-border-radius-base: 6px;
+    --el-border-radius-small: 4px;
+    --el-border-radius-round: 20px;
+    scrollbar-width: thin;
+}
+
+/* 2. 滚动条：极致细轨 */
+html.theme-linear ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+}
+
+html.theme-linear ::-webkit-scrollbar-track,
+html.theme-linear ::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+html.theme-linear.dark ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 4px;
+}
+
+html.theme-linear.dark ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+html.theme-linear:not(.dark) ::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 4px;
+}
+
+html.theme-linear:not(.dark) ::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.28);
+}
+
+/* 3. 选区文本颜色：Electric Indigo 高光半透 */
+html.theme-linear ::selection {
+    background: rgba(94, 106, 210, 0.32);
+    color: inherit;
+}
+
+/* 4. 输入框焦点环：Linear 经典 Focus Ring */
+html.theme-linear .el-input__wrapper.is-focus,
+html.theme-linear .el-textarea__inner:focus {
+    box-shadow: 0 0 0 1px #5E6AD2, 0 0 0 3px rgba(94, 106, 210, 0.22) !important;
+}
+
+/* 5. 浮层与弹窗：精密 1px 细线 + Linear 签名顶部 1px 高光 */
+html.theme-linear.dark .el-popper.is-light,
+html.theme-linear.dark .el-dropdown__popper,
+html.theme-linear.dark .el-dialog,
+html.theme-linear.dark .el-message-box {
+    background: #14151C !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+/* 6. 侧栏标题与菜单项目 */
+html.theme-linear.dark .aside-bar,
+html.theme-linear.dark .el-menu {
+    border-right-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.theme-linear.dark .el-menu-item.is-active {
+    position: relative;
+    background: rgba(94, 106, 210, 0.14) !important;
+    color: #F7F8F8 !important;
+    font-weight: 500;
+}
+
+html.theme-linear.dark .el-menu-item.is-active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 3px;
+    border-radius: 0 2px 2px 0;
+    background: #5E6AD2;
+}
+
+/* 7. 登录页背景：Linear 标志性环境微光网格（Ambient Glow + Grid Mesh） */
+html.theme-linear.dark #login-box {
+    background-color: #08090A !important;
+    background-image:
+        radial-gradient(ellipse 70% 45% at 50% -10%, rgba(94, 106, 210, 0.28), transparent 70%),
+        radial-gradient(circle 350px at 85% 85%, rgba(94, 106, 210, 0.12), transparent 65%),
+        radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) !important;
+    background-size: 100% 100%, 100% 100%, 28px 28px !important;
+}
+
+html.theme-linear:not(.dark) #login-box {
+    background-color: #F7F8F9 !important;
+    background-image:
+        radial-gradient(ellipse 70% 45% at 50% -10%, rgba(94, 106, 210, 0.14), transparent 70%),
+        radial-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px) !important;
+    background-size: 100% 100%, 28px 28px !important;
+}
+
+/* Linear 主题不渲染旧版浮动的云朵，突出环境光网格 */
+html.theme-linear #background-wrap {
+    display: none !important;
+}
+
+/* 登录面板磨砂玻璃与高光内边 */
+html.theme-linear.dark .form-wrapper .container.glass {
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.8), inset 0 1px 0 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+/* 8. 按钮质感微调：主按钮在 hover 时带有微光发散 */
+html.theme-linear .el-button--primary:not(.is-disabled):hover {
+    box-shadow: 0 0 14px rgba(94, 106, 210, 0.45);
+}
