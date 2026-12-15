@@ -121,6 +121,7 @@ export default {
             '--secondary-text-color': GRAY[500],
             '--form-desc-color': GRAY[500],
             '--email-scroll-content-color': 'rgba(82, 82, 82, 0.55)',
+            '--search-hit-background': '#ffe58f',
             '--choose-account-background': FILL_HOVER,
             '--login-switch-color': GRAY[900],
             // 这个变量名叫 track，实际给的是滑块（见 antfu.css）。
@@ -191,6 +192,7 @@ export default {
             '--secondary-text-color': GRAY[400],
             '--form-desc-color': GRAY[400],
             '--email-scroll-content-color': 'rgba(229, 229, 229, 0.45)',
+            '--search-hit-background': '#8a6a12',
             '--choose-account-background': FILL_HOVER,
             '--login-switch-color': GRAY[100],
             '--scrollbar-track-color': GRAY[500],

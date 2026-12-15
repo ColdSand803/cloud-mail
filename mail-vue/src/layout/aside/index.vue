@@ -5,8 +5,12 @@
         <Logo :size="26"/>
         <div>{{settingStore.settings.title}}</div>
       </div>
+      <button v-perm="'email:send'" class="compose-bar" type="button" @click="openCompose">
+        <Icon icon="hugeicons:quill-write-01" width="22" height="22" />
+        <span>{{ $t('compose') }}</span>
+      </button>
       <el-menu :default-active="route.meta.name" :collapse="false" text-color="var(--aside-text-color)"
-               active-text-color="var(--aside-active-text-color)" style="margin-top: 10px">
+               active-text-color="var(--aside-active-text-color)" style="margin-top: 6px">
         <el-menu-item @click="router.push({name: 'email'})" index="email"
                       :class="route.meta.name === 'email' ? 'choose-item' : ''">
           <Icon icon="hugeicons:mailbox-01" width="20" height="20" />
@@ -76,22 +80,36 @@ import { useRoute } from "vue-router";
 import {Icon} from "@iconify/vue";
 import Logo from "@/components/logo/index.vue";
 import {useSettingStore} from "@/store/setting.js";
+import {useUiStore} from "@/store/ui.js";
 
 const settingStore = useSettingStore();
+const uiStore = useUiStore();
 const route = useRoute();
+
+function openCompose() {
+  uiStore.writerRef.open()
+}
 
 </script>
 
 <style lang="scss" scoped>
 
+@font-face {
+  font-family: "BAHAMASB";
+  src: url("/fonts/BAHAMASB.woff") format("woff");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 .title {
-  margin: 15px 10px;
+  margin: 10px 6px;
   height: 45px;
   border-radius: 6px;
   display: flex;
   position: relative;
-  font-size: 16px;
-  font-weight: bold;
+  font-size: 18px;
+  font-weight: 600;
   align-items: center;
   justify-content: center;
   gap: 5px;
@@ -104,12 +122,14 @@ const route = useRoute();
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    max-width: calc(240px - 20px - 30px);
+    max-width: calc(240px - 20px - 32px - 5px);
   }
 
-  :deep(.el-icon) {
+  .logo {
+    width: 36px;
+    height: 36px;
     flex-shrink: 0;
-    font-size: 20px;
+    object-fit: contain;
   }
 
   .user-right-icon {
@@ -122,15 +142,49 @@ const route = useRoute();
 
 }
 
+.title.title-display {
+  font-family: "BAHAMASB", Inter, "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 22px;
+  font-weight: normal;
+}
+
+.compose-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: calc(100% - 24px);
+  height: 42px;
+  margin-right: 12px;
+  margin-left: 12px;
+  margin-bottom: 15px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--writer-background);
+  color: var(--writer-text-color);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+
+  &:hover {
+    opacity: 0.88;
+  }
+
+  @media (max-width: 767px) {
+    display: none;
+  }
+}
 
 .manage-title {
-  margin-top: 10px;
+  margin-top: 12px;
   padding-left: 20px;
   color: var(--aside-text-color);
 }
 
 .el-menu-item {
-  margin: 3px 10px !important;
+  margin: 3px 12px !important;
   border-radius: 6px;
   height: 36px;
   padding: 10px !important;
